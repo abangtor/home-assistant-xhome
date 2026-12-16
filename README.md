@@ -34,7 +34,7 @@ Expose XHome door devices cleanly in Home Assistant:
 ```text
 .
 ├── custom_components/xhome/      # Home Assistant custom integration
-│   ├── api/                      # Vendored runtime API client for HACS installs
+│   ├── api/                      # Vendored runtime API client for Marketplace installs
 │   └── translations/             # UI strings for config/options flows
 ├── docs/                         # Architecture notes and API documentation
 ├── scripts/                      # Local development helpers
@@ -53,11 +53,13 @@ and local configuration private; never commit them to this repository.
 
 ## Local Development
 
-### HACS Custom Repository
+<!-- ha-marketplace:exclude-start -->
+### Install from Marketplace
 
-This repository can be installed as a HACS custom repository.
+On **Home Assistant 2026.11+**, use **Settings → Marketplace**; it is built in.
+On **2026.10 or older**, use HACS instead (subject to this integration's minimum HA version). Do not install HACS on HA 2026.11+.
 
-1. Open HACS in Home Assistant.
+1. Open **Settings → Marketplace**.
 2. Open the three-dot menu and choose **Custom repositories**.
 3. Add `https://github.com/abangtor/home-assistant-xhome`.
 4. Select category **Integration**.
@@ -66,11 +68,11 @@ This repository can be installed as a HACS custom repository.
 7. Add the integration from **Settings** -> **Devices & services** -> **Add integration** -> **XHome**.
 
 The integration vendors its XHome REST and native live-stream client under
-`custom_components/xhome/api`, so a HACS install does not need a separate
+`custom_components/xhome/api`, so a Marketplace install does not need a separate
 `pip install -e .` step.
 
 The repository includes the APK launcher icon as local brand assets under
-`brand/icon.png` and `brand/logo.png` for HACS repository validation,
+`brand/icon.png` and `brand/logo.png` for Marketplace/HACS repository validation,
 `custom_components/xhome/brand/icon.png` and
 `custom_components/xhome/brand/logo.png` for Home Assistant's local custom
 integration brand loader, plus `custom_components/xhome/icon.png` and
@@ -89,6 +91,7 @@ config/
 
 Restart Home Assistant and add the integration from the UI.
 
+<!-- ha-marketplace:exclude-end -->
 ### Python Development
 
 Install the standalone API package into a development environment when working
@@ -109,7 +112,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 ## Architecture
 
 The integration should stay thin. Home Assistant code should handle config
-entries, entities, polling, diagnostics, and services. For HACS installation,
+entries, entities, polling, diagnostics, and services. For Marketplace installation,
 the runtime API and native live-stream client are vendored under
 `custom_components/xhome/api`. The standalone `src/xhome` package remains useful
 for CLI work, tests, and a future published package if we decide to split it
@@ -378,3 +381,8 @@ KCP wheel at setup time.
 3. Manually test `lock.unlock` only when explicitly requested.
 4. Add event/media polling.
 5. Add hassfest, Home Assistant runtime tests, and release polish.
+
+## Marketplace and legacy HACS
+
+See [Marketplace compatibility](docs/MARKETPLACE.md) for store migration,
+update behavior, and publishing references.
