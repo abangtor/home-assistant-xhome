@@ -173,8 +173,6 @@ class XHomeDataUpdateCoordinator(DataUpdateCoordinator[XHomeCoordinatorData]):
         self.config_entry = config_entry
         self.client = XHomeClient(
             region=_entry_region(config_entry),
-            api_key=config_entry.options.get("api_key") or config_entry.data.get("api_key"),
-            signing_salt=config_entry.options.get("signing_salt") or config_entry.data.get("signing_salt"),
             timeout=config_entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
         )
         self._seen_event_keys: set[str] = set()
@@ -732,8 +730,6 @@ class XHomeDataUpdateCoordinator(DataUpdateCoordinator[XHomeCoordinatorData]):
 
         return XHomeClient(
             region=_entry_region(self.config_entry),
-            api_key=self.client.api_key,
-            signing_salt=self.client.signing_salt,
             token=self.client.require_token(),
             user_id=self.client.require_user_id(),
             timeout=self.config_entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),

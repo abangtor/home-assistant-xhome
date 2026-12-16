@@ -8,11 +8,11 @@ from urllib.parse import urljoin
 
 import requests
 
-from .constants import BUNDLE_ID, ROUTE_BASE_URLS, normalize_region
+from .constants import API_KEY, BUNDLE_ID, ROUTE_BASE_URLS, normalize_region
 from .exceptions import XHomeAPIError, XHomeAuthError
 from .models import LoginSession, Region
 from .password import encode_temporary_password
-from .signing import login_sign, signing_credentials, token_time_sign
+from .signing import login_sign, token_time_sign
 
 JSON = dict[str, Any] | list[Any] | str | int | float | bool | None
 
@@ -34,11 +34,7 @@ class XHomeClient:
         timeout: float = 30,
         session: requests.Session | None = None,
         raise_api_errors: bool = True,
-        api_key: str | None = None,
-        signing_salt: str | None = None,
     ) -> None:
-        self.api_key = api_key
-        self.signing_salt = signing_salt
         self.region = normalize_region(region)
         self.base_url = (base_url or self.region.rest_url).rstrip("/") + "/"
         self.timeout = timeout
@@ -51,13 +47,12 @@ class XHomeClient:
     def login(self, username: str, password: str, *, timestamp: int | None = None) -> LoginSession:
         """Log in with the normal username/password flow and store the token."""
 
-        api_key, signing_salt = signing_credentials(self.api_key, self.signing_salt)
         timestamp = int(time.time()) if timestamp is None else int(timestamp)
         body = {
             "username": username,
             "time": timestamp,
-            "apikey": api_key,
-            "sign": login_sign(username, password, timestamp, api_key=api_key, signing_salt=signing_salt),
+            "apikey": API_KEY,
+            "sign": login_sign(username, password, timestamp),
         }
         raw = self.post("/v2/api/user/login/new", body, auth=False)
         payload = unwrap_response(raw)
@@ -264,16 +259,15 @@ class XHomeClient:
         return self.get("v1/api/app/lock/status", params={"brand": brand.lower(), "model": model.lower(), "sdk": sdk})
 
     def open_lock(self, uuid: str, *, timestamp: int | None = None) -> JSON:
-        api_key, signing_salt = signing_credentials(self.api_key, self.signing_salt)
         timestamp = int(time.time()) if timestamp is None else int(timestamp)
         token = self.require_token()
         return self.post(
             "v1/api/app/open/lock",
             {
-                "apikey": api_key,
+                "apikey": API_KEY,
                 "uuid": uuid,
                 "time": timestamp,
-                "sign": token_time_sign(token, uuid, timestamp, api_key=api_key, signing_salt=signing_salt),
+                "sign": token_time_sign(token, uuid, timestamp),
             },
         )
 
@@ -564,15 +558,14 @@ class XHomeClient:
         target_uuid: str | None = None,
         timestamp: int | None = None,
     ) -> JSON:
-        api_key, signing_salt = signing_credentials(self.api_key, self.signing_salt)
         timestamp = int(time.time()) if timestamp is None else int(timestamp)
         token = self.require_token()
         user_id = self.require_user_id()
         return self.post(
             "v1/api/app/device/gms/change",
             {
-                "apikey": api_key,
-                "sign": token_time_sign(token, user_id, timestamp, api_key=api_key, signing_salt=signing_salt),
+                "apikey": API_KEY,
+                "sign": token_time_sign(token, user_id, timestamp),
                 "time": timestamp,
                 "data": {"uuid": uuid, "model": model},
                 "change_data": {"uuid": target_uuid or uuid, "gms": gms},

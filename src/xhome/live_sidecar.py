@@ -293,8 +293,6 @@ def live_metadata_from_args(args: argparse.Namespace) -> LiveSessionMetadata:
         token=args.account_token or profile.get("token"),
         user_id=args.user_id or profile.get("user_id"),
         timeout=args.timeout,
-        api_key=profile.get("api_key"),
-        signing_salt=profile.get("signing_salt"),
     )
     if not client.token:
         username = args.username or profile.get("username")

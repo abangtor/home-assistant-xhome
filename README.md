@@ -43,26 +43,13 @@ Expose XHome door devices cleanly in Home Assistant:
 └── .github/workflows/            # CI workflows
 ```
 
-## Private signing configuration
+## Authentication and privacy
 
-Signing values are no longer embedded in this repository. Configure your own
-`api_key` and `signing_salt` privately. Do not commit them, account tokens,
-passwords, device identifiers, or diagnostic payloads.
-
-- **Home Assistant:** enter the values in the setup form or **XHome → Configure →
-  General settings**. After upgrading, existing installations must set these values in General
-  settings before authentication can work again; username/password alone no longer
-  supplies signing data.
-  Alternatively set `XHOME_API_KEY` and `XHOME_SIGNING_SALT` in the HA process environment.
-- **Python:** pass `api_key=` and `signing_salt=` to `XHomeClient`, or supply the
-  same environment variables.
-- **CLI/live sidecar:** use the environment variables, or add those two fields
-  to an explicitly selected local auth profile (`--secrets-file`).
-
-Missing signing configuration raises an actionable error before sending a signed
-request. No credential values are logged by this validation. These settings are
-stored locally like account credentials, not published. Updating tracked files
-does **not** remove values from existing Git history, forks, caches, or downloads.
+The integration includes the vendor app's shared signing constants, so normal
+setup only requires your XHome account credentials and region. You do not need
+to enter an API key or signing salt. These protocol constants are not personal
+account credentials. Keep your account password, tokens, device identifiers,
+and local configuration private; never commit them to this repository.
 
 ## Local Development
 

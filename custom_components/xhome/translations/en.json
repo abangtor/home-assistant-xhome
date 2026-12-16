@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "XHome",
-        "description": "Connect to the XHome/Lancens cloud with normal username and password authentication. Supply private signing configuration here or through XHOME_API_KEY and XHOME_SIGNING_SALT environment variables. Existing entries can set these in General settings before upgrading.",
+        "description": "Connect to the XHome/Lancens cloud with normal username and password authentication.",
         "data": {
           "username": "Username",
           "password": "Password",
@@ -12,9 +12,7 @@
           "event_scan_interval": "Event scan interval",
           "image_rotation": "Latest event image rotation",
           "local_push_enabled": "Local event push",
-          "timeout": "Request timeout",
-          "api_key": "API key (private signing configuration)",
-          "signing_salt": "Signing salt (private signing configuration)"
+          "timeout": "Request timeout"
         }
       }
     },
@@ -46,9 +44,7 @@
           "event_scan_interval": "Event scan interval",
           "image_rotation": "Latest event image rotation",
           "local_push_enabled": "Local event push",
-          "timeout": "Request timeout",
-          "api_key": "API key (private signing configuration)",
-          "signing_salt": "Signing salt (private signing configuration)"
+          "timeout": "Request timeout"
         }
       },
       "add_lock_user": {
