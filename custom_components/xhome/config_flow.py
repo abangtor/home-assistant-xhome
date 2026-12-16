@@ -76,6 +76,8 @@ class XHomeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data={
                         CONF_USERNAME: user_input[CONF_USERNAME],
                         CONF_PASSWORD: user_input[CONF_PASSWORD],
+                        "api_key": user_input.get("api_key"),
+                        "signing_salt": user_input.get("signing_salt"),
                         CONF_REGION: user_input[CONF_REGION],
                     },
                     options={
@@ -118,6 +120,10 @@ class XHomeOptionsFlow(config_entries.OptionsFlow):
         """Manage general integration options."""
 
         if user_input is not None:
+            user_input = {
+                key: value for key, value in user_input.items()
+                if key not in {"api_key", "signing_salt"} or str(value or "").strip()
+            }
             return self.async_create_entry(title="", data=self._options_with(user_input))
 
         return self.async_show_form(
@@ -399,6 +405,12 @@ def _user_schema(user_input: dict[str, Any] | None) -> vol.Schema:
     user_input = user_input or {}
     return vol.Schema(
         {
+            vol.Optional("api_key"): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
+            vol.Optional("signing_salt"): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
             vol.Required(CONF_USERNAME, default=user_input.get(CONF_USERNAME, "")): str,
             vol.Required(CONF_PASSWORD): selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
@@ -439,6 +451,12 @@ def _general_options_schema(config_entry: config_entries.ConfigEntry) -> vol.Sch
 
     return vol.Schema(
         {
+            vol.Optional("api_key"): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
+            vol.Optional("signing_salt"): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
             vol.Required(
                 CONF_REGION,
                 default=config_entry.options.get(
@@ -538,6 +556,8 @@ def _validate_login(user_input: dict[str, Any]) -> dict[str, Any]:
     client = XHomeClient(
         region=user_input[CONF_REGION],
         timeout=user_input.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
+        api_key=user_input.get("api_key"),
+        signing_salt=user_input.get("signing_salt"),
     )
     session = client.login(user_input[CONF_USERNAME], user_input[CONF_PASSWORD])
     devices = client.flatten_devices()

@@ -1,13 +1,9 @@
-"""Constants recovered from the XHome Android app."""
+"""Public protocol constants for the XHome API."""
 
 from __future__ import annotations
 
 from .models import Region
 
-API_KEY = "599dddd296b3be82bec52a8e09ead75e"
-LONG_SALT = (
-    "5a66sj247hfe7jxfpbtryaes6pjrzisw8ey7zjy62ki56cizwhctsfzjdny5yhwzc8rx7wt7k7xbcpw8jpzik8775b4f5ajdptib4phd5h3zpnzfrmedmatmhbphh5eiba6tm3535kdpxiidtrkb5h4wbdk57kxxnhxip443hjf2ppe283rscdarrhzesc33md3a84fahansbedrxmnf2b74k2tsx65k4xkhhf6kd6f6abtyp6654peeb4bjpiip"
-)
 BUNDLE_ID = "com.lancens.wxdoorbell"
 
 REGIONS: dict[str, Region] = {

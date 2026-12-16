@@ -53,9 +53,9 @@ or unless the wrapper grows an async transport.
 
 ## Packaging Strategy
 
-1. Keep `/home/openclaw/clawd/xhome-wrapper` as the standalone library project.
+1. Keep `<workspace>/xhome-api` as the standalone library project.
 2. Add a separate Home Assistant integration directory, preferably
-   `/home/openclaw/clawd/ha-xhome/custom_components/xhome` during development.
+   `<workspace>/home-assistant-xhome/custom_components/xhome` during development.
 3. During local development, either install `xhome-api` into the Home Assistant
    Python environment or temporarily vendor the package into the integration.
 4. For a clean long-term setup, publish/package `xhome-api` so

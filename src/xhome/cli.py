@@ -556,6 +556,8 @@ def make_client(args: argparse.Namespace) -> XHomeClient:
         token=args.token or profile.get("token"),
         user_id=args.user_id or profile.get("user_id"),
         timeout=args.timeout,
+        api_key=profile.get("api_key"),
+        signing_salt=profile.get("signing_salt"),
     )
 
 

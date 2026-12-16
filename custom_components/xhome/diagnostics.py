@@ -61,6 +61,9 @@ def _redact_options(options: dict[str, Any]) -> dict[str, Any]:
     """Return diagnostics-safe options."""
 
     redacted = dict(options)
+    for key in ("api_key", "signing_salt"):
+        if key in redacted:
+            redacted[key] = "**REDACTED**"
     mappings = redacted.get(CONF_LOCK_USER_MAPPINGS)
     if isinstance(mappings, dict):
         redacted[CONF_LOCK_USER_MAPPINGS] = {

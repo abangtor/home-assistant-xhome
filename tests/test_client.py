@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from xhome import XHomeAPIError, XHomeAuthError, XHomeClient
-from xhome.constants import API_KEY
 from xhome.secrets import load_openclaw_auth_profile
 from xhome.signing import login_sign, sha1_hex
 
@@ -51,17 +51,28 @@ class FakeSequenceSession:
         return self.responses.pop(0)
 
 
-class SigningTests(unittest.TestCase):
+API_KEY = "test-api-key"
+SIGNING_SALT = "test-signing-salt"
+
+
+class PrivateSigningFixture(unittest.TestCase):
+    def setUp(self):
+        env = patch.dict(os.environ, {"XHOME_API_KEY": API_KEY, "XHOME_SIGNING_SALT": SIGNING_SALT})
+        env.start()
+        self.addCleanup(env.stop)
+
+
+class SigningTests(PrivateSigningFixture):
     def test_sha1_hex(self):
         self.assertEqual(sha1_hex("abc"), "a9993e364706816aba3e25717850c26c9cd0d89d")
 
     def test_login_sign_uses_lowercase_joined_value(self):
         self.assertEqual(
-            login_sign("User@Example.com", "PassWord", 1234567890), "2d7df0a27d91a9439b742ce8fd42a8ee4e26f3f2"
+            login_sign("User@Example.com", "PassWord", 1234567890), "dc0c9a9f36e7fb4c36a5799b45380a8f9edf3a3a"
         )
 
 
-class ClientTests(unittest.TestCase):
+class ClientTests(PrivateSigningFixture):
     def test_created_login_response_with_top_level_token(self):
         session = FakeSequenceSession([
             FakeResponse({"code": 201, "message": "success", "id": 42, "token": "tok"}, status_code=201),
@@ -127,7 +138,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(args[0], "POST")
         self.assertEqual(args[1], "https://chniot.lancens.com:6448/v2/api/user/login/new")
         self.assertEqual(kwargs["json"]["apikey"], API_KEY)
-        self.assertEqual(kwargs["json"]["sign"], "2d7df0a27d91a9439b742ce8fd42a8ee4e26f3f2")
+        self.assertEqual(kwargs["json"]["sign"], "dc0c9a9f36e7fb4c36a5799b45380a8f9edf3a3a")
         self.assertNotIn("Token", kwargs["headers"])
 
     def test_authenticated_headers_include_token(self):
@@ -181,7 +192,7 @@ class ClientTests(unittest.TestCase):
         _, kwargs = session.calls[0]
         self.assertEqual(kwargs["json"]["uuid"], "abc")
         self.assertEqual(kwargs["json"]["time"], 123)
-        self.assertEqual(kwargs["json"]["sign"], "e70c099b2659269d70dc28450efab4e48cfd5509")
+        self.assertEqual(kwargs["json"]["sign"], "145bf10d4b90a427b8ee793b1f71a791b739fda4")
 
     def test_unlock_door_is_semantic_open_lock_alias(self):
         session = FakeSession({"message": "ok"})
@@ -193,7 +204,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(args[1], "https://chniot.lancens.com:6448/v1/api/app/open/lock")
         self.assertEqual(kwargs["json"]["uuid"], "abc")
         self.assertEqual(kwargs["json"]["time"], 123)
-        self.assertEqual(kwargs["json"]["sign"], "e70c099b2659269d70dc28450efab4e48cfd5509")
+        self.assertEqual(kwargs["json"]["sign"], "145bf10d4b90a427b8ee793b1f71a791b739fda4")
 
     def test_add_device_share_uses_idcode_header_and_uuid(self):
         session = FakeSession({"message": "ok"})
@@ -217,7 +228,7 @@ class ClientTests(unittest.TestCase):
         client = XHomeClient(token="tok", session=session)
         client.upsert_lock_member(
             "abc",
-            remarks="Torsten",
+            remarks="Example User",
             avatar="",
             lock_type=1,
             event_user_id=2,
@@ -232,7 +243,7 @@ class ClientTests(unittest.TestCase):
             kwargs["json"],
             {
                 "uuid": "abc",
-                "remarks": "Torsten",
+                "remarks": "Example User",
                 "avatar": "",
                 "lock_type": 1,
                 "event_user_id": 2,
@@ -245,11 +256,11 @@ class ClientTests(unittest.TestCase):
     def test_update_event_member_body(self):
         session = FakeSession({"message": "ok"})
         client = XHomeClient(token="tok", session=session)
-        client.update_event_member("abc", event_user_id=2, member_type=3, remarks="Torsten")
+        client.update_event_member("abc", event_user_id=2, member_type=3, remarks="Example User")
 
         args, kwargs = session.calls[0]
         self.assertEqual(args[1], "https://chniot.lancens.com:6448/v1/api/users/event/member")
-        self.assertEqual(kwargs["json"], {"uid": "abc", "event_user_id": 2, "member_type": 3, "remarks": "Torsten"})
+        self.assertEqual(kwargs["json"], {"uid": "abc", "event_user_id": 2, "member_type": 3, "remarks": "Example User"})
 
     def test_list_auth_uses_uuid_and_app_entry_query(self):
         session = FakeSession({"message": "ok"})
@@ -359,7 +370,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(args[0], "POST")
         self.assertEqual(args[1], "https://chniot.lancens.com:6448/v1/api/app/device/gms/change")
         self.assertEqual(kwargs["json"]["apikey"], API_KEY)
-        self.assertEqual(kwargs["json"]["sign"], "11bb31f00c2fd67ad74d4349e8ed3cc1dd0c4511")
+        self.assertEqual(kwargs["json"]["sign"], "d53216cf255841d77b7fcb5400ef0fdfd23e5da1")
         self.assertEqual(kwargs["json"]["time"], 123)
         self.assertEqual(kwargs["json"]["data"], {"uuid": "abc", "model": 9})
         self.assertEqual(kwargs["json"]["change_data"], {"uuid": "abc", "gms": 123})
