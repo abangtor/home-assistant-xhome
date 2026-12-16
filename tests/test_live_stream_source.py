@@ -21,8 +21,9 @@ class LiveStreamSourceTests(unittest.TestCase):
         self.assertNotIn("CONF_LIVE_STREAM_URL_TEMPLATE", const_source)
         self.assertNotIn("Platform.BUTTON", const_source)
         self.assertIn("Platform.CAMERA", const_source)
-        self.assertNotIn("button", hacs["domains"])
-        self.assertIn("camera", hacs["domains"])
+        # Platforms are registered in const.py; hacs.json has no domains key.
+        self.assertNotIn("domains", hacs)
+        self.assertEqual(hacs["name"], "XHome")
 
     def test_live_camera_uses_embedded_mjpeg_stream_without_token_attribute(self):
         camera_source = CAMERA_PATH.read_text()
