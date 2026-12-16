@@ -24,3 +24,10 @@ secrets.yaml
 .vscode/
 .DS_Store
 
+
+# Private runtime configuration
+.env
+.env.*
+!.env.example
+*secrets.json
+signing-config.json

@@ -8,11 +8,11 @@ from urllib.parse import urljoin
 
 import requests
 
-from .constants import API_KEY, BUNDLE_ID, ROUTE_BASE_URLS, normalize_region
+from .constants import BUNDLE_ID, ROUTE_BASE_URLS, normalize_region
 from .exceptions import XHomeAPIError, XHomeAuthError
 from .models import LoginSession, Region
 from .password import encode_temporary_password
-from .signing import login_sign, token_time_sign
+from .signing import login_sign, signing_credentials, token_time_sign
 
 JSON = dict[str, Any] | list[Any] | str | int | float | bool | None
 
@@ -34,7 +34,11 @@ class XHomeClient:
         timeout: float = 30,
         session: requests.Session | None = None,
         raise_api_errors: bool = True,
+        api_key: str | None = None,
+        signing_salt: str | None = None,
     ) -> None:
+        self.api_key = api_key
+        self.signing_salt = signing_salt
         self.region = normalize_region(region)
         self.base_url = (base_url or self.region.rest_url).rstrip("/") + "/"
         self.timeout = timeout
@@ -47,12 +51,13 @@ class XHomeClient:
     def login(self, username: str, password: str, *, timestamp: int | None = None) -> LoginSession:
         """Log in with the normal username/password flow and store the token."""
 
+        api_key, signing_salt = signing_credentials(self.api_key, self.signing_salt)
         timestamp = int(time.time()) if timestamp is None else int(timestamp)
         body = {
             "username": username,
             "time": timestamp,
-            "apikey": API_KEY,
-            "sign": login_sign(username, password, timestamp),
+            "apikey": api_key,
+            "sign": login_sign(username, password, timestamp, api_key=api_key, signing_salt=signing_salt),
         }
         raw = self.post("/v2/api/user/login/new", body, auth=False)
         payload = unwrap_response(raw)
@@ -259,15 +264,16 @@ class XHomeClient:
         return self.get("v1/api/app/lock/status", params={"brand": brand.lower(), "model": model.lower(), "sdk": sdk})
 
     def open_lock(self, uuid: str, *, timestamp: int | None = None) -> JSON:
+        api_key, signing_salt = signing_credentials(self.api_key, self.signing_salt)
         timestamp = int(time.time()) if timestamp is None else int(timestamp)
         token = self.require_token()
         return self.post(
             "v1/api/app/open/lock",
             {
-                "apikey": API_KEY,
+                "apikey": api_key,
                 "uuid": uuid,
                 "time": timestamp,
-                "sign": token_time_sign(token, uuid, timestamp),
+                "sign": token_time_sign(token, uuid, timestamp, api_key=api_key, signing_salt=signing_salt),
             },
         )
 
@@ -558,14 +564,15 @@ class XHomeClient:
         target_uuid: str | None = None,
         timestamp: int | None = None,
     ) -> JSON:
+        api_key, signing_salt = signing_credentials(self.api_key, self.signing_salt)
         timestamp = int(time.time()) if timestamp is None else int(timestamp)
         token = self.require_token()
         user_id = self.require_user_id()
         return self.post(
             "v1/api/app/device/gms/change",
             {
-                "apikey": API_KEY,
-                "sign": token_time_sign(token, user_id, timestamp),
+                "apikey": api_key,
+                "sign": token_time_sign(token, user_id, timestamp, api_key=api_key, signing_salt=signing_salt),
                 "time": timestamp,
                 "data": {"uuid": uuid, "model": model},
                 "change_data": {"uuid": target_uuid or uuid, "gms": gms},
@@ -678,7 +685,12 @@ class XHomeClient:
         )
 
     def get_system_uptime(self, *, language: str = "en", area: str | None = None) -> JSON:
-        return self.get("v1/api/server/uptime/list", params={"language": language, "area": area or self.region.key}, route="developer", auth=False)
+        return self.get(
+            "v1/api/server/uptime/list",
+            params={"language": language, "area": area or self.region.key},
+            route="developer",
+            auth=False,
+        )
 
     def get_country(self) -> JSON:
         return self.get("v1/api/app/country", route="area", auth=False)
@@ -818,11 +830,31 @@ def _raise_for_api_error(payload: JSON) -> None:
     if message in {"invalid token", "no token"}:
         raise XHomeAuthError(str(message))
 
-    if "code" in payload and str(payload["code"]) not in {"0", "200"}:
-        raise XHomeAPIError(str(message or f"XHome API returned code={payload['code']}"), payload=payload)
-
-    if "resultStatus" in payload and str(payload["resultStatus"]) not in {"0", "200"}:
-        raise XHomeAPIError(str(message or f"XHome API returned resultStatus={payload['resultStatus']}"), payload=payload)
+    for field in ("code", "resultStatus"):
+        if field not in payload:
+            continue
+        status = payload[field]
+        # Login returns code=201 (Created) with the token at the top level.
+        # JSON numbers may be decoded as floats. Comparing their string form
+        # incorrectly rejects 200.0/0.0, even though they are success codes.
+        # Do not let Python's bool/int equivalence turn False into success.
+        if not isinstance(status, bool) and (
+            (isinstance(status, (int, float)) and status in (0, 200, 201))
+            or (isinstance(status, str) and status.strip() in {"0", "200", "201"})
+        ):
+            continue
+        # Never let a generic server message ("success") hide the rejected
+        # status. Only include numeric values, not arbitrary response content.
+        if isinstance(status, (int, float)) and not isinstance(status, bool):
+            detail = str(status)
+        elif isinstance(status, str) and status.strip().isascii() and status.strip().isdigit():
+            detail = status.strip()[:16]
+        else:
+            detail = f"<{type(status).__name__}>"
+        raise XHomeAPIError(
+            f"XHome API returned {field}={detail}",
+            payload=payload,
+        )
 
 
 def _optional_int(value: Any) -> int | None:

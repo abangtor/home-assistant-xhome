@@ -100,7 +100,7 @@ class HomeAssistantHelperTests(unittest.TestCase):
                     "event_type": "15",
                     "event_device": "LOCK_PUSH",
                     "content": "09",
-                    "app_user": "Torsten",
+                    "app_user": "Example User",
                 }
             ).encode("utf-8")
         ).decode("ascii")
@@ -133,7 +133,7 @@ class HomeAssistantHelperTests(unittest.TestCase):
         options = {
             "lock_user_mappings": {
                 "abcdef123456": [
-                    {"name": "torsten", "person": "person.torsten", "ids": ["13", "14", "32"]},
+                    {"name": "example_user", "person": "person.example_user", "ids": ["13", "14", "32"]},
                     {"name": "joanne", "person": "person.joanne", "ids": ["24", "25", "66"]},
                 ],
             }
@@ -146,8 +146,8 @@ class HomeAssistantHelperTests(unittest.TestCase):
         )
 
         self.assertEqual(payload["lock_event_user_id"], "32")
-        self.assertEqual(payload["lock_user_name"], "torsten")
-        self.assertEqual(payload["lock_person"], "person.torsten")
+        self.assertEqual(payload["lock_user_name"], "example_user")
+        self.assertEqual(payload["lock_person"], "person.example_user")
 
     def test_event_payload_leaves_unmapped_lock_user_without_name(self):
         encoded = base64.b64encode(
@@ -160,7 +160,7 @@ class HomeAssistantHelperTests(unittest.TestCase):
                 }
             ).encode("utf-8")
         ).decode("ascii")
-        options = {"lock_user_mappings": {"abcdef123456": [{"name": "torsten", "ids": ["32"]}]}}
+        options = {"lock_user_mappings": {"abcdef123456": [{"name": "example_user", "ids": ["32"]}]}}
 
         payload = helpers.event_payload(
             {"uid": "abcdef123456", "name": "MainDoor"},
@@ -180,7 +180,7 @@ class HomeAssistantHelperTests(unittest.TestCase):
                     "event_type": "21",
                     "event_device": "LOCK_PUSH",
                     "content": "",
-                    "app_user": "Torsten",
+                    "app_user": "Example User",
                 }
             ).encode("utf-8")
         ).decode("ascii")
@@ -204,7 +204,7 @@ class HomeAssistantHelperTests(unittest.TestCase):
                             "event_type": lock_event_type,
                             "event_device": "LOCK_PUSH",
                             "content": "13",
-                            "app_user": "Torsten",
+                            "app_user": "Example User",
                         }
                     ).encode("utf-8")
                 ).decode("ascii")
@@ -215,7 +215,7 @@ class HomeAssistantHelperTests(unittest.TestCase):
                             "event_type": lock_event_type,
                             "event_device": "LOCK_PUSH",
                             "content": "0A",
-                            "app_user": "Torsten",
+                            "app_user": "Example User",
                         }
                     ).encode("utf-8")
                 ).decode("ascii")

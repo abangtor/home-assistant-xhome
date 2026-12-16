@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-DEFAULT_OPENCLAW_SECRETS_FILE = Path("/home/openclaw/.openclaw/secrets.json")
+DEFAULT_OPENCLAW_SECRETS_FILE = Path.home() / ".openclaw" / "secrets.json"
 
 
 def load_openclaw_auth_profile(
