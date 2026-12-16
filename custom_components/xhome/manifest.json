@@ -12,14 +12,13 @@
     "cloud",
     "network"
   ],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/abangtor/home-assistant-xhome",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/abangtor/home-assistant-xhome/issues",
-  "requirements": [
-    "cryptography>=42",
-    "Pillow>=10",
-    "requests>=2.31"
-  ],
+  "requirements": [],
   "version": "0.1.0"
 }
